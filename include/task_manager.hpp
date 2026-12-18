@@ -25,5 +25,5 @@ class TaskManager {
 
   private:
     std::vector<Task> m_tasks;
-    Task::id_type m_next_task_id;
+    Task::id_type m_next_task_id = 0;
 };

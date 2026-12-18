@@ -67,6 +67,7 @@ if(BUILD_TESTING)
     add_executable(unit_tests
         tests/storage_test.cpp
         tests/task_manager_test.cpp
+        tests/cli_test.cpp
     )
 
     target_link_libraries(unit_tests

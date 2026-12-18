@@ -39,11 +39,6 @@
     cmake --build build
   '';
 
-  scripts.run-test.exec = ''
-    cmake --build build
-    ctest --test-dir build --output-on-failure
-  '';
-
   scripts.configure-asan.exec = ''
     cmake -S . -B build-asan -G Ninja \
       -DCMAKE_BUILD_TYPE=Debug \
