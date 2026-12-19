@@ -14,7 +14,7 @@ devenv shell
 configure
 build
 test
-./build/cpp23_starter
+run
 ```
 
 Expected output:
@@ -32,36 +32,16 @@ test-asan
 
 This creates a separate `build-asan` directory with AddressSanitizer and UndefinedBehaviorSanitizer enabled.
 
-## Useful commands
-
-The same tasks are available through `just`:
-
-```bash
-just configure
-just build
-just test
-just configure-asan
-just test-asan
-just format
-just clean
-```
-
-Or use the devenv scripts (`configure`, `build`, `test`, and so on) directly inside `devenv shell`.
-
 ## Project layout
 
 ```text
 .
 ├── devenv.nix
 ├── CMakeLists.txt
+├── CMakeLists.txt
 ├── include/
-│   └── cpp23_starter/
-│       └── greeting.hpp
 ├── src/
-│   ├── greeting.cpp
-│   └── main.cpp
 └── tests/
-    └── test_greeting.cpp
 ```
 
 - Put public headers under `include/`.
