@@ -5,7 +5,7 @@
 #include <chrono>
 #include <utility>
 
-std::expected<Task::id_type, std::string> TaskManager::add_task(std::string description) {
+std::expected<Task::id_type, std::string> TaskManager::add_task(const std::string description) {
     if (description.empty()) {
         return std::unexpected("Task desicrption can not be empty");
     }

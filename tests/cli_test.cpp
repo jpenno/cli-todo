@@ -43,7 +43,7 @@ TEST_CASE("CLI can add a taks", "[cli][add]") {
     }
 }
 
-TEST_CASE("CLI List no tasks", "[cli]") {
+TEST_CASE("CLI List no tasks", "[cli][list]") {
     TaskManager task_manager;
     std::ostringstream output;
 
@@ -61,7 +61,7 @@ TEST_CASE("CLI List no tasks", "[cli]") {
     CHECK(output.str() == "No tasks found.\n");
 }
 
-TEST_CASE("CLI list tasks", "[cli]") {
+TEST_CASE("CLI list tasks", "[cli][list]") {
     TaskManager task_manager;
     std::ostringstream output;
 
@@ -89,7 +89,7 @@ TEST_CASE("CLI list tasks", "[cli]") {
     CHECK(actual.find("Pending") != std::string::npos);
 }
 
-TEST_CASE("CLI displays completed tasks", "[cli]") {
+TEST_CASE("CLI displays completed tasks", "[cli][list]") {
     TaskManager task_manager;
     std::ostringstream output;
 
@@ -110,4 +110,100 @@ TEST_CASE("CLI displays completed tasks", "[cli]") {
     REQUIRE(result.has_value());
 
     CHECK(output.str().find("Completed") != std::string::npos);
+}
+
+TEST_CASE("CLI complete a task", "[cli][complete]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    const auto task_id = task_manager.add_task("Buy groceries");
+    REQUIRE(task_id.has_value());
+
+    Command command{
+        .name = "complete",
+        .arguments = {std::to_string(*task_id)},
+    };
+
+    const auto result = cli.execute(command);
+
+    REQUIRE(result.has_value());
+    REQUIRE(task_manager.get_task(*task_id)->completed);
+    REQUIRE(output.str() == "Task completed: 0\n");
+}
+
+TEST_CASE("CLI Complete nonexistent task", "[cli][complete]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    Command command{
+        .name = "complete",
+        .arguments = {"5"},
+    };
+
+    auto result = cli.execute(command);
+
+    CHECK(result.error() == "Invalid task ID: 5");
+}
+
+TEST_CASE("CLI Complete without ID", "[cli][complete]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    Command command{
+        .name = "complete",
+        .arguments = {},
+    };
+
+    auto result = cli.execute(command);
+
+    CHECK(result.error() == "need an ID");
+}
+
+TEST_CASE("CLI Complete with invalid ID", "[cli][complete]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    Command command{
+        .name = "complete",
+        .arguments = {"a"},
+    };
+
+    auto result = cli.execute(command);
+
+    CHECK(result.error() == "Invalid task ID: a");
+}
+
+TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    // Arrange: Create a task.
+    const auto task_id = task_manager.add_task("Buy groceries");
+    REQUIRE(task_id.has_value());
+
+    // Complete it once.
+    REQUIRE(task_manager.complete_task(*task_id).has_value());
+
+    // Act: Try completing it again through the CLI.
+    Command command{
+        .name = "complete",
+        .arguments = {std::to_string(*task_id)},
+    };
+
+    const auto result = cli.execute(command);
+
+    // Assert: It should still succeed.
+    REQUIRE(result.has_value());
+    REQUIRE(task_manager.get_task(*task_id)->completed);
+    REQUIRE(output.str() == "Task completed: 0\n");
 }

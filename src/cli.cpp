@@ -1,10 +1,13 @@
 #include "cli.hpp"
 #include "task_manager.hpp"
 
+#include <charconv>
 #include <expected>
 #include <format>
 #include <ostream>
+#include <print>
 #include <string>
+#include <system_error>
 
 std::expected<Command, std::string> parse_arguments(int argc, char *argv[]) {
     if (argc < 2) {
@@ -31,6 +34,8 @@ std::expected<void, std::string> Cli::execute(const Command &command) {
         return add_task(command.arguments);
     } else if (command.name == "list") {
         list_tasks();
+    } else if (command.name == "complete") {
+        return complete_task(command.arguments);
     } else {
         return std::unexpected(std::format("Unknown command: {}", command.name));
     }
@@ -38,7 +43,7 @@ std::expected<void, std::string> Cli::execute(const Command &command) {
     return {};
 }
 
-std::expected<void, std::string> Cli::add_task(std::vector<std::string> args) {
+std::expected<void, std::string> Cli::add_task(const std::vector<std::string> &args) {
     if (args.empty()) {
         return std::unexpected("add needs a description");
     }
@@ -58,7 +63,7 @@ void Cli::list_tasks() const {
     const auto tasks = m_task_manager.get_tasks();
 
     if (tasks.empty()) {
-        m_output << std::format("No tasks found.\n");
+        m_output << "No tasks found.\n";
         return;
     }
 
@@ -70,4 +75,38 @@ void Cli::list_tasks() const {
 
         m_output << std::format("{:<5} {:<12} {}\n", task.id, status, task.description);
     }
+}
+
+std::expected<void, std::string> Cli::complete_task(const std::vector<std::string> &args) {
+    if (args.size() != 1) {
+        return std::unexpected("need an ID");
+    }
+
+    const auto task_id = parse_task_id(args.front());
+    if (!task_id) {
+        return std::unexpected(task_id.error());
+    }
+
+    auto task = m_task_manager.get_task(*task_id);
+    if (!task) {
+        return std::unexpected(std::format("Invalid task ID: {}", *task_id));
+    }
+
+    task->completed = true;
+
+    m_output << std::format("Task completed: {}\n", *task_id);
+
+    return {};
+}
+
+std::expected<Task::id_type, std::string> Cli::parse_task_id(const std::string &arg) {
+    Task::id_type id{};
+
+    const auto [ptr, ec] = std::from_chars(arg.data(), arg.data() + arg.size(), id);
+
+    if (ec != std::errc{} || ptr != arg.data() + arg.size()) {
+        return std::unexpected(std::format("Invalid task ID: {}", arg));
+    }
+
+    return id;
 }

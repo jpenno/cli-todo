@@ -27,10 +27,14 @@ class Cli {
     TaskManager &m_task_manager;
 
     [[nodiscard]]
-    std::expected<void, std::string> add_task(std::vector<std::string> args);
+    std::expected<void, std::string> add_task(const std::vector<std::string> &args);
 
-    void add_tasks();
     void list_tasks() const;
 
+    [[nodiscard]]
+    std::expected<void, std::string> complete_task(const std::vector<std::string> &args);
+
     std::ostream &m_output;
+
+    std::expected<Task::id_type, std::string> parse_task_id(const std::string &arg);
 };
