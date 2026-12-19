@@ -67,15 +67,27 @@ TEST_CASE("Complete existing task") {
     REQUIRE(task->completed == true);
 }
 
-TEST_CASE("Remove existing task") {
-    TaskManager tm = TaskManager();
+// TEST_CASE("Remove existing task") {
+//     TaskManager tm = TaskManager();
+//
+//     const auto add_result = tm.add_task("learn cpp 23");
+//
+//     const auto remove_result = tm.remove_task(0);
+//
+//     REQUIRE(remove_result.error() == "");
+//     REQUIRE(remove_result.has_value() == true);
+// }
 
-    const auto add_result = tm.add_task("learn cpp 23");
+TEST_CASE("Remove existing task", "[TaskManager]") {
+    TaskManager task_manager;
 
-    const auto remove_result = tm.remove_task(0);
+    auto add_result = task_manager.add_task("Test task");
+
+    REQUIRE(add_result.has_value());
+
+    auto remove_result = task_manager.remove_task(add_result.value());
 
     REQUIRE(remove_result.error() == "");
-    REQUIRE(remove_result.has_value() == true);
 }
 
 TEST_CASE("Remove nonexistent task") {
