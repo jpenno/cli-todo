@@ -7,7 +7,8 @@ TEST_CASE("Add a task") {
     TaskManager tm = TaskManager();
     const auto result = tm.add_task("learn cpp 23");
 
-    REQUIRE(result.value() == 0);
+    REQUIRE(result.has_value());
+    CHECK(result.value() == 0);
 }
 
 TEST_CASE("Add empty description") {
@@ -21,16 +22,20 @@ TEST_CASE("Add multiple tasks") {
     TaskManager tm = TaskManager();
 
     auto result = tm.add_task("learn cpp 23");
-    REQUIRE(result.value() == 0);
+    REQUIRE(result.has_value());
+    CHECK(result.value() == 0);
 
     result = tm.add_task("learn cpp 23");
-    REQUIRE(result.value() == 1);
+    REQUIRE(result.has_value());
+    CHECK(result.value() == 1);
 
     result = tm.add_task("learn cpp 23");
-    REQUIRE(result.value() == 2);
+    REQUIRE(result.has_value());
+    CHECK(result.value() == 2);
 
     result = tm.add_task("learn cpp 23");
-    REQUIRE(result.value() == 3);
+    REQUIRE(result.has_value());
+    CHECK(result.value() == 3);
 }
 
 TEST_CASE("Get existing task") {

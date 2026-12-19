@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(cpp23_starter
+project(cli_todo
     VERSION 0.1.0
-    DESCRIPTION "C++23 starter project using CMake, devenv, Catch2 and sanitizers"
+    DESCRIPTION "A command-line todo application"
     LANGUAGES CXX
 )
 
@@ -27,6 +27,19 @@ target_compile_options(project_options INTERFACE
     -Wshadow
     -Wformat=2
 )
+
+# Treat warnings as errors
+option(
+    PROJECT_WARNINGS_AS_ERRORS
+    "Treat compiler warnings as errors"
+    OFF
+)
+
+if(PROJECT_WARNINGS_AS_ERRORS)
+    target_compile_options(project_options INTERFACE
+        -Werror
+    )
+endif()
 
 # Sanitizers
 if(ENABLE_SANITIZERS)

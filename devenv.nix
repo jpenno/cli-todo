@@ -20,14 +20,12 @@
 
   scripts.run.exec = ''
     build
-    ./build/debug/cpp23_starter "$@"
+    ./build/debug/cli_todo "$@"
   '';
 
   scripts.tests.exec = ''
-    eco run tests
     cmake --build --preset debug
     ctest --preset debug
-    eco finished running tests
   '';
 
   scripts.configure-asan.exec = ''
