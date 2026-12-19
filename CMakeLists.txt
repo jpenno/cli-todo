@@ -78,6 +78,11 @@ add_executable(${PROJECT_NAME}
     src/main.cpp
 )
 
+file(GENERATE
+    OUTPUT "${CMAKE_BINARY_DIR}/run-path.txt"
+    CONTENT "$<TARGET_FILE:${PROJECT_NAME}>\n"
+)
+
 target_link_libraries(${PROJECT_NAME}
     PRIVATE ${PROJECT_NAME}_lib
 )

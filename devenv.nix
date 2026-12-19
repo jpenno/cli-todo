@@ -20,7 +20,9 @@
 
   scripts.run.exec = ''
     build
-    ./build/debug/cli_todo "$@"
+
+    executable=$(cat build/debug/run-path.txt)
+    "$executable" "$@"
   '';
 
   scripts.tests.exec = ''
