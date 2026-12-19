@@ -1,7 +1,7 @@
 #pragma once
 
-#include "task.hpp"
 #include "task_manager.hpp"
+
 #include <expected>
 #include <ostream>
 #include <string>
@@ -29,6 +29,7 @@ class Cli {
     [[nodiscard]]
     std::expected<void, std::string> add_task(std::vector<std::string> args);
 
+    void add_tasks();
     void list_tasks() const;
 
     std::ostream &m_output;

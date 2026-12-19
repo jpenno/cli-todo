@@ -43,7 +43,7 @@ TEST_CASE("CLI can add a taks", "[cli][add]") {
     }
 }
 
-TEST_CASE("CLI List no tasks") {
+TEST_CASE("CLI List no tasks", "[cli]") {
     TaskManager task_manager;
     std::ostringstream output;
 
@@ -61,7 +61,7 @@ TEST_CASE("CLI List no tasks") {
     CHECK(output.str() == "No tasks found.\n");
 }
 
-TEST_CASE("CLI list tasks") {
+TEST_CASE("CLI list tasks", "[cli]") {
     TaskManager task_manager;
     std::ostringstream output;
 
@@ -89,7 +89,7 @@ TEST_CASE("CLI list tasks") {
     CHECK(actual.find("Pending") != std::string::npos);
 }
 
-TEST_CASE("CLI displays completed tasks") {
+TEST_CASE("CLI displays completed tasks", "[cli]") {
     TaskManager task_manager;
     std::ostringstream output;
 

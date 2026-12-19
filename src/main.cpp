@@ -13,7 +13,7 @@ int main(int argc, char *argv[]) {
 
     if (!command) {
         std::println(stderr, "Error: {}", command.error());
-        return 1;
+        return EXIT_FAILURE;
     }
 
     auto result = cli.execute(*command);

@@ -43,10 +43,13 @@ std::expected<void, std::string> Cli::add_task(std::vector<std::string> args) {
         return std::unexpected("add needs a description");
     }
 
-    const auto add_result = m_task_manager.add_task(args.front());
+    const auto description = args.front();
+    const auto add_result = m_task_manager.add_task(description);
     if (!add_result) {
         return std::unexpected(std::format("Error: {}", add_result.error()));
     }
+
+    m_output << std::format("Task added: {}\n", description);
 
     return {};
 }

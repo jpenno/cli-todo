@@ -20,7 +20,9 @@ class TaskManager {
     [[nodiscard]]
     const std::vector<Task> &get_tasks() const noexcept;
 
+    [[nodiscard]]
     const Task *get_task(Task::id_type task_id) const noexcept;
+    [[nodiscard]]
     Task *get_task(Task::id_type task_id) noexcept;
 
   private:
