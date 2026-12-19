@@ -27,7 +27,7 @@ std::expected<void, std::string> TaskManager::remove_task(Task::id_type task_id)
         std::ranges::find_if(m_tasks, [task_id](const Task &task) { return task.id == task_id; });
 
     if (it == m_tasks.end()) {
-        return std::unexpected("Task not found");
+        return std::unexpected(std::format("Task not found: {}", task_id));
     }
 
     m_tasks.erase(it);

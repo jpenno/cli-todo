@@ -34,7 +34,10 @@ class Cli {
     [[nodiscard]]
     std::expected<void, std::string> complete_task(const std::vector<std::string> &args);
 
-    std::ostream &m_output;
+    [[nodiscard]]
+    std::expected<void, std::string> remove_task(const std::vector<std::string> &args);
 
     std::expected<Task::id_type, std::string> parse_task_id(const std::string &arg);
+
+    std::ostream &m_output;
 };

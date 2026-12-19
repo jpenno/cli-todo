@@ -5,7 +5,6 @@
 #include <expected>
 #include <format>
 #include <ostream>
-#include <print>
 #include <string>
 #include <system_error>
 
@@ -36,6 +35,8 @@ std::expected<void, std::string> Cli::execute(const Command &command) {
         list_tasks();
     } else if (command.name == "complete") {
         return complete_task(command.arguments);
+    } else if (command.name == "remove") {
+        return remove_task(command.arguments);
     } else {
         return std::unexpected(std::format("Unknown command: {}", command.name));
     }
@@ -95,6 +96,24 @@ std::expected<void, std::string> Cli::complete_task(const std::vector<std::strin
     task->completed = true;
 
     m_output << std::format("Task completed: {}\n", *task_id);
+
+    return {};
+}
+
+std::expected<void, std::string> Cli::remove_task(const std::vector<std::string> &args) {
+    if (args.size() != 1) {
+        return std::unexpected("need an ID");
+    }
+
+    const auto task_id = parse_task_id(args.front());
+    if (!task_id) {
+        return std::unexpected(task_id.error());
+    }
+
+    auto task = m_task_manager.remove_task(*task_id);
+    if (!task) {
+        return std::unexpected(task.error());
+    }
 
     return {};
 }

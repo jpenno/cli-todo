@@ -86,6 +86,6 @@ TEST_CASE("Remove nonexistent task") {
 
     const auto remove_result = tm.remove_task(1);
 
-    REQUIRE(remove_result.error() == "Task not found");
+    REQUIRE(remove_result.error() == "Task not found: 1");
     REQUIRE(remove_result.has_value() == false);
 }

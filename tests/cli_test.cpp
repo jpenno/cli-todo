@@ -207,3 +207,71 @@ TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
     REQUIRE(task_manager.get_task(*task_id)->completed);
     REQUIRE(output.str() == "Task completed: 0\n");
 }
+
+TEST_CASE("CLI remove a task", "[cli][remove]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    const auto add_result = task_manager.add_task("laearn cpp");
+    REQUIRE(add_result.has_value());
+
+    Command command{
+        .name = "remove",
+        .arguments = {"0"},
+    };
+
+    const auto result = cli.execute(command);
+
+    REQUIRE(result.has_value());
+    REQUIRE(output.str() == "");
+}
+
+TEST_CASE("CLI remove a nonexistent task", "[cli][remove]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    Command command{
+        .name = "remove",
+        .arguments = {"6"},
+    };
+
+    const auto result = cli.execute(command);
+
+    REQUIRE(result.error() == "Task not found: 6");
+}
+
+TEST_CASE("CLI remove without ID", "[cli][remove]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    Command command{
+        .name = "remove",
+        .arguments = {},
+    };
+
+    auto result = cli.execute(command);
+
+    CHECK(result.error() == "need an ID");
+}
+
+TEST_CASE("CLI remove with invalid ID", "[cli][remove]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    Command command{
+        .name = "remove",
+        .arguments = {"a"},
+    };
+
+    auto result = cli.execute(command);
+
+    CHECK(result.error() == "Invalid task ID: a");
+}
