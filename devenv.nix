@@ -23,9 +23,11 @@
     ./build/debug/cpp23_starter "$@"
   '';
 
-  scripts.test-run.exec = ''
+  scripts.tests.exec = ''
+    eco run tests
     cmake --build --preset debug
     ctest --preset debug
+    eco finished running tests
   '';
 
   scripts.configure-asan.exec = ''
