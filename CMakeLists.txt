@@ -2,80 +2,96 @@ cmake_minimum_required(VERSION 3.25)
 
 project(cpp23_starter
     VERSION 0.1.0
-    DESCRIPTION "A small C++23 starter project"
+    DESCRIPTION "C++23 starter project using CMake, devenv, Catch2 and sanitizers"
     LANGUAGES CXX
 )
 
 include(CTest)
+include(FetchContent)
 
-option(MY_PROJECT_ENABLE_SANITIZERS "Enable AddressSanitizer and UBSan" OFF)
-option(MY_PROJECT_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Compiler options
 add_library(project_options INTERFACE)
-target_compile_features(project_options INTERFACE cxx_std_23)
 
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(project_options INTERFACE
-        -Wall
-        -Wextra
-        -Wpedantic
-        -Wconversion
-        -Wsign-conversion
-    )
+target_compile_options(project_options INTERFACE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Wconversion
+    -Wsign-conversion
+    -Wshadow
+    -Wformat=2
+)
 
-    if(MY_PROJECT_WARNINGS_AS_ERRORS)
-        target_compile_options(project_options INTERFACE -Werror)
-    endif()
-
-    if(MY_PROJECT_ENABLE_SANITIZERS)
+# Sanitizers
+if(ENABLE_SANITIZERS)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
         target_compile_options(project_options INTERFACE
             -fsanitize=address,undefined
             -fno-omit-frame-pointer
         )
         target_link_options(project_options INTERFACE
             -fsanitize=address,undefined
+            -fno-omit-frame-pointer
         )
+    else()
+        message(FATAL_ERROR "ENABLE_SANITIZERS requires Clang or GCC")
     endif()
 endif()
 
-add_library(cpp23_starter_lib
+# Project library
+add_library(${PROJECT_NAME}_lib
     src/cli.cpp
     src/storage.cpp
     src/task_manager.cpp
 )
 
-target_include_directories(cpp23_starter_lib
+target_include_directories(${PROJECT_NAME}_lib
     PUBLIC
-        ${PROJECT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_link_libraries(cpp23_starter_lib
+target_link_libraries(${PROJECT_NAME}_lib
     PUBLIC project_options
 )
 
-add_executable(cpp23_starter
+# Application
+add_executable(${PROJECT_NAME}
     src/main.cpp
 )
 
-target_link_libraries(cpp23_starter
-    PRIVATE cpp23_starter_lib
+target_link_libraries(${PROJECT_NAME}
+    PRIVATE ${PROJECT_NAME}_lib
 )
 
+# Tests
 if(BUILD_TESTING)
-    find_package(Catch2 3 REQUIRED)
-
-    add_executable(unit_tests
-        tests/storage_test.cpp
-        tests/task_manager_test.cpp
-        tests/cli_test.cpp
+    FetchContent_Declare(
+        Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.8.1
+        GIT_SHALLOW TRUE
     )
 
-    target_link_libraries(unit_tests
+    FetchContent_MakeAvailable(Catch2)
+
+    add_executable(${PROJECT_NAME}_tests
+        tests/cli_test.cpp
+        tests/storage_test.cpp
+        tests/task_manager_test.cpp
+    )
+
+    target_link_libraries(${PROJECT_NAME}_tests
         PRIVATE
-            cpp23_starter_lib
+            ${PROJECT_NAME}_lib
             Catch2::Catch2WithMain
     )
 
     include(Catch)
-    catch_discover_tests(unit_tests)
+    catch_discover_tests(${PROJECT_NAME}_tests)
 endif()

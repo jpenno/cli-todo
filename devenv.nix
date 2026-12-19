@@ -2,69 +2,50 @@
 
 {
   packages = with pkgs; [
-    clang
-    clang-tools
-    gcc
     cmake
     ninja
-    catch2_3
-    gdb
-    lldb
-    just
+    clang
+    clang-tools
+    git
   ];
 
-  env.CMAKE_EXPORT_COMPILE_COMMANDS = "ON";
-
+  # Run `devenv shell` (or `devenv`) at the project root.
   scripts.configure.exec = ''
-    cmake -S . -B build -G Ninja \
-      -DCMAKE_BUILD_TYPE=Debug \
-      -DCMAKE_CXX_COMPILER=clang++
-  '';
-
-  scripts.configure-release.exec = ''
-    cmake -S . -B build-release -G Ninja \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_CXX_COMPILER=clang++
-  '';
-
-  scripts.build-release.exec = ''
-    cmake --build build-release --parallel
-  '';
-
-  scripts.test-release.exec = ''
-    ctest --test-dir build-release --output-on-failure
+    cmake --preset debug
   '';
 
   scripts.build.exec = ''
-    cmake --build build
-  '';
-
-  scripts.configure-asan.exec = ''
-    cmake -S . -B build-asan -G Ninja \
-      -DCMAKE_BUILD_TYPE=Debug \
-      -DCMAKE_CXX_COMPILER=clang++ \
-      -DMY_PROJECT_ENABLE_SANITIZERS=ON
-  '';
-
-  scripts.test-asan.exec = ''
-    cmake --build build-asan &&
-    ctest --test-dir build-asan --output-on-failure
-  '';
-
-  scripts.format.exec = ''
-    find src include tests -type f \( -name '*.cpp' -o -name '*.hpp' \) \
-      -print0 | xargs -0 -r clang-format -i
+    cmake --build --preset debug
   '';
 
   scripts.run.exec = ''
-      build
-    ./build/cpp23_starter
+    build
+    ./build/debug/cpp23_starter "$@"
   '';
 
-  enterShell = ''
-    printf '\033[H\033[2J'
-    echo "C++23 starter environment ready"
-    echo "Clang: $(clang++ --version | head -n 1)"
-    echo "CMake: $(cmake --version | head -n 1)"
+  scripts.test-run.exec = ''
+    cmake --build --preset debug
+    ctest --preset debug
+  '';
+
+  scripts.configure-asan.exec = ''
+    cmake --preset asan
+  '';
+
+  scripts.build-asan.exec = ''
+    cmake --build --preset asan
+  '';
+
+  scripts.test-asan.exec = ''
+    cmake --build --preset asan
+    ctest --preset asan
+  '';
+
+  scripts.configure-release.exec = ''
+    cmake --preset release
+  '';
+
+  scripts.build-release.exec = ''
+    cmake --build --preset release
   '';
 }
