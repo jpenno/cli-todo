@@ -50,4 +50,13 @@
   scripts.build-release.exec = ''
     cmake --build --preset release
   '';
+
+  enterShell = ''
+    # clear screen in tmux
+    printf '\033[H\033[2J'
+
+    echo "C++23 starter environment ready"
+    echo "Clang: $(clang++ --version | head -n 1)"
+    echo "CMake: $(cmake --version | head -n 1)"
+  '';
 }
