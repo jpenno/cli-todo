@@ -1,12 +1,11 @@
 #include "cli.hpp"
+#include "task.hpp"
 #include "task_manager.hpp"
 
-#include <charconv>
 #include <expected>
 #include <format>
 #include <ostream>
 #include <string>
-#include <system_error>
 
 std::expected<Command, std::string> parse_arguments(int argc, char *argv[]) {
     if (argc < 2) {
@@ -83,17 +82,14 @@ std::expected<void, std::string> Cli::complete_task(const std::vector<std::strin
         return std::unexpected("need an ID");
     }
 
-    const auto task_id = parse_task_id(args.front());
-    if (!task_id) {
-        return std::unexpected(task_id.error());
-    }
+    const Task::id_type task_id = args.front();
 
-    auto task = m_task_manager.complete_task(*task_id);
+    auto task = m_task_manager.complete_task(task_id);
     if (!task) {
         return std::unexpected(task.error());
     }
 
-    m_output << std::format("Task completed: {}\n", *task_id);
+    m_output << std::format("Task completed: {}\n", task_id);
 
     return {};
 }
@@ -103,29 +99,14 @@ std::expected<void, std::string> Cli::remove_task(const std::vector<std::string>
         return std::unexpected("need an ID");
     }
 
-    const auto task_id = parse_task_id(args.front());
-    if (!task_id) {
-        return std::unexpected(task_id.error());
-    }
+    const Task::id_type task_id = args.front();
 
-    auto task = m_task_manager.remove_task(*task_id);
+    auto task = m_task_manager.remove_task(task_id);
     if (!task) {
         return std::unexpected(task.error());
     }
 
-    m_output << std::format("Task removed: {}\n", *task_id);
+    m_output << std::format("Task removed: {}\n", task_id);
 
     return {};
-}
-
-std::expected<Task::id_type, std::string> Cli::parse_task_id(const std::string &arg) {
-    Task::id_type id{};
-
-    const auto [ptr, ec] = std::from_chars(arg.data(), arg.data() + arg.size(), id);
-
-    if (ec != std::errc{} || ptr != arg.data() + arg.size()) {
-        return std::unexpected(std::format("Invalid task ID: {}", arg));
-    }
-
-    return id;
 }
