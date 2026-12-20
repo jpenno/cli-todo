@@ -42,7 +42,7 @@ TEST_CASE("CLI can add a task", "[cli][add]") {
 
         REQUIRE(tasks.size() == 1);
 
-        CHECK(tasks[0].id == 0);
+        CHECK_FALSE(tasks[0].id.empty());
         CHECK(tasks[0].description == "Learn C++23");
         CHECK(tasks[0].completed == false);
     }
@@ -139,7 +139,7 @@ TEST_CASE("CLI complete a task", "[cli][complete]") {
 
     Command command{
         .name = "complete",
-        .arguments = {std::to_string(*task_id)},
+        .arguments = {*task_id},
     };
 
     const auto result = cli.execute(command);
@@ -197,7 +197,7 @@ TEST_CASE("CLI Complete with invalid ID", "[cli][complete]") {
     auto result = cli.execute(command);
 
     REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == "Invalid task ID: a");
+    CHECK(result.error() == "Task not found: a");
 }
 
 TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
@@ -213,7 +213,7 @@ TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
 
     Command command{
         .name = "complete",
-        .arguments = {std::to_string(*task_id)},
+        .arguments = {*task_id},
     };
 
     const auto result = cli.execute(command);
@@ -235,7 +235,7 @@ TEST_CASE("CLI remove a task", "[cli][remove]") {
 
     Command command{
         .name = "remove",
-        .arguments = {std::to_string(*add_result)},
+        .arguments = {*add_result},
     };
 
     const auto result = cli.execute(command);
@@ -245,7 +245,7 @@ TEST_CASE("CLI remove a task", "[cli][remove]") {
     CHECK(task_manager.get_task(*add_result) == nullptr);
     CHECK(task_manager.get_tasks().empty());
 
-    CHECK(output.str() == "Task removed: 0\n");
+    CHECK(output.str() == std::format("Task removed: {}\n", *add_result));
 }
 
 TEST_CASE("CLI remove a nonexistent task", "[cli][remove]") {
@@ -296,5 +296,5 @@ TEST_CASE("CLI remove with invalid ID", "[cli][remove]") {
     auto result = cli.execute(command);
 
     REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == "Invalid task ID: a");
+    CHECK(result.error() == "Task not found: a");
 }

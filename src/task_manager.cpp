@@ -5,13 +5,25 @@
 #include <chrono>
 #include <format>
 #include <utility>
+#include <uuid.h>
+
+Task::id_type generate_task_id() {
+    std::random_device rd;
+    auto seed_data = std::array<int, std::mt19937::state_size>{};
+    std::generate(std::begin(seed_data), std::end(seed_data), std::ref(rd));
+    std::seed_seq seq(std::begin(seed_data), std::end(seed_data));
+    std::mt19937 generator(seq);
+    uuids::uuid_random_generator gen{generator};
+
+    return uuids::to_string(gen());
+}
 
 std::expected<Task::id_type, std::string> TaskManager::add_task(std::string description) {
     if (description.empty()) {
         return std::unexpected("Task description cannot be empty");
     }
 
-    const auto task_id = m_next_task_id++;
+    const auto task_id = generate_task_id();
 
     m_tasks.push_back(Task{
         .id = task_id,

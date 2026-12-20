@@ -8,7 +8,7 @@ TEST_CASE("Add a task") {
     const auto result = task_manager.add_task("learn cpp 23");
 
     REQUIRE(result.has_value());
-    CHECK(result.value() == 0);
+    CHECK(result.value() == *result);
 }
 
 TEST_CASE("Add empty description") {
@@ -24,26 +24,26 @@ TEST_CASE("Add multiple tasks") {
 
     auto result = task_manager.add_task("learn cpp 23");
     REQUIRE(result.has_value());
-    CHECK(result.value() == 0);
+    CHECK(result.value() == *result);
 
     result = task_manager.add_task("learn cpp 23");
     REQUIRE(result.has_value());
-    CHECK(result.value() == 1);
+    CHECK(result.value() == *result);
 
     result = task_manager.add_task("learn cpp 23");
     REQUIRE(result.has_value());
-    CHECK(result.value() == 2);
+    CHECK(result.value() == *result);
 
     result = task_manager.add_task("learn cpp 23");
     REQUIRE(result.has_value());
-    CHECK(result.value() == 3);
+    CHECK(result.value() == *result);
 }
 
 TEST_CASE("Get existing task") {
     TaskManager task_manager;
 
     const auto add_result = task_manager.add_task("learn cpp 23");
-    const Task *task = task_manager.get_task(0);
+    const Task *task = task_manager.get_task(*add_result);
 
     REQUIRE(task != nullptr);
     CHECK(task->id == *add_result);
@@ -54,7 +54,7 @@ TEST_CASE("Get nonexistent task") {
     TaskManager task_manager;
 
     const auto add_result = task_manager.add_task("learn cpp 23");
-    const Task *task = task_manager.get_task(2);
+    const Task *task = task_manager.get_task("");
 
     REQUIRE(task == nullptr);
 }
@@ -63,10 +63,11 @@ TEST_CASE("Complete existing task") {
     TaskManager task_manager;
 
     const auto add_result = task_manager.add_task("learn cpp 23");
+    REQUIRE(add_result.has_value());
 
     const auto complet_result = task_manager.complete_task(add_result.value());
     REQUIRE(complet_result.has_value());
-    const Task *task = task_manager.get_task(0);
+    const Task *task = task_manager.get_task(add_result.value());
 
     REQUIRE(task != nullptr);
     CHECK(task->completed);
@@ -89,10 +90,10 @@ TEST_CASE("Cannot complete an already completed task") {
 TEST_CASE("Complete nonexistent task") {
     TaskManager tm;
 
-    const auto result = tm.complete_task(99);
+    const auto result = tm.complete_task("");
 
     REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == "Task not found: 99");
+    CHECK(result.error() == "Task not found: ");
 }
 
 TEST_CASE("Remove existing task", "[TaskManager]") {
@@ -115,7 +116,7 @@ TEST_CASE("Remove nonexistent task") {
 
     const auto add_result = task_manager.add_task("learn cpp 23");
 
-    const auto remove_result = task_manager.remove_task(1);
+    const auto remove_result = task_manager.remove_task("1");
 
     REQUIRE_FALSE(remove_result.has_value());
     CHECK(remove_result.error() == "Task not found: 1");

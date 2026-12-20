@@ -1,11 +1,11 @@
 #pragma once
 
 #include <chrono>
-#include <cstdint>
 #include <string>
+#include <uuid.h>
 
 struct Task {
-    using id_type = std::uint64_t;
+    using id_type = std::string;
     using time_point = std::chrono::system_clock::time_point;
 
     id_type id;
