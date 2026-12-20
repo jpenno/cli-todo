@@ -88,12 +88,10 @@ std::expected<void, std::string> Cli::complete_task(const std::vector<std::strin
         return std::unexpected(task_id.error());
     }
 
-    auto task = m_task_manager.get_task(*task_id);
+    auto task = m_task_manager.complete_task(*task_id);
     if (!task) {
-        return std::unexpected(std::format("Invalid task ID: {}", *task_id));
+        return std::unexpected(task.error());
     }
-
-    task->completed = true;
 
     m_output << std::format("Task completed: {}\n", *task_id);
 
@@ -114,6 +112,8 @@ std::expected<void, std::string> Cli::remove_task(const std::vector<std::string>
     if (!task) {
         return std::unexpected(task.error());
     }
+
+    m_output << std::format("Task removed: {}\n", *task_id);
 
     return {};
 }

@@ -2,11 +2,28 @@
 #include "task_manager.hpp"
 
 #include <catch2/catch_test_macros.hpp>
-#include <print>
+#include <format>
 #include <sstream>
 #include <string>
 
-TEST_CASE("CLI can add a taks", "[cli][add]") {
+TEST_CASE("CLI rejects unknown commands", "[cli]") {
+    TaskManager task_manager;
+    std::ostringstream output;
+
+    Cli cli{task_manager, output};
+
+    Command command{
+        .name = "invalid",
+        .arguments = {},
+    };
+
+    const auto result = cli.execute(command);
+
+    REQUIRE_FALSE(result.has_value());
+    CHECK(result.error() == "Unknown command: invalid");
+}
+
+TEST_CASE("CLI can add a task", "[cli][add]") {
     TaskManager task_manager;
     std::ostringstream output;
     Cli cli{task_manager, output};
@@ -79,7 +96,6 @@ TEST_CASE("CLI list tasks", "[cli][list]") {
     REQUIRE(result.has_value());
 
     const auto actual = output.str();
-    std::println("test output: \n{}", actual);
 
     CHECK(actual.find("ID") != std::string::npos);
     CHECK(actual.find("STATUS") != std::string::npos);
@@ -130,7 +146,7 @@ TEST_CASE("CLI complete a task", "[cli][complete]") {
 
     REQUIRE(result.has_value());
     REQUIRE(task_manager.get_task(*task_id)->completed);
-    REQUIRE(output.str() == "Task completed: 0\n");
+    REQUIRE(output.str() == std::format("Task completed: {}\n", *task_id));
 }
 
 TEST_CASE("CLI Complete nonexistent task", "[cli][complete]") {
@@ -146,7 +162,8 @@ TEST_CASE("CLI Complete nonexistent task", "[cli][complete]") {
 
     auto result = cli.execute(command);
 
-    CHECK(result.error() == "Invalid task ID: 5");
+    REQUIRE_FALSE(result.has_value());
+    CHECK(result.error() == "Task not found: 5");
 }
 
 TEST_CASE("CLI Complete without ID", "[cli][complete]") {
@@ -162,6 +179,7 @@ TEST_CASE("CLI Complete without ID", "[cli][complete]") {
 
     auto result = cli.execute(command);
 
+    REQUIRE_FALSE(result.has_value());
     CHECK(result.error() == "need an ID");
 }
 
@@ -178,6 +196,7 @@ TEST_CASE("CLI Complete with invalid ID", "[cli][complete]") {
 
     auto result = cli.execute(command);
 
+    REQUIRE_FALSE(result.has_value());
     CHECK(result.error() == "Invalid task ID: a");
 }
 
@@ -187,14 +206,11 @@ TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
 
     Cli cli{task_manager, output};
 
-    // Arrange: Create a task.
     const auto task_id = task_manager.add_task("Buy groceries");
     REQUIRE(task_id.has_value());
 
-    // Complete it once.
     REQUIRE(task_manager.complete_task(*task_id).has_value());
 
-    // Act: Try completing it again through the CLI.
     Command command{
         .name = "complete",
         .arguments = {std::to_string(*task_id)},
@@ -202,10 +218,10 @@ TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
 
     const auto result = cli.execute(command);
 
-    // Assert: It should still succeed.
-    REQUIRE(result.has_value());
-    REQUIRE(task_manager.get_task(*task_id)->completed);
-    REQUIRE(output.str() == "Task completed: 0\n");
+    REQUIRE_FALSE(result.has_value());
+    CHECK(result.error() == std::format("Task already completed: {}", *task_id));
+
+    CHECK(task_manager.get_task(*task_id)->completed);
 }
 
 TEST_CASE("CLI remove a task", "[cli][remove]") {
@@ -214,18 +230,22 @@ TEST_CASE("CLI remove a task", "[cli][remove]") {
 
     Cli cli{task_manager, output};
 
-    const auto add_result = task_manager.add_task("laearn cpp");
+    const auto add_result = task_manager.add_task("Learn C++");
     REQUIRE(add_result.has_value());
 
     Command command{
         .name = "remove",
-        .arguments = {"0"},
+        .arguments = {std::to_string(*add_result)},
     };
 
     const auto result = cli.execute(command);
 
     REQUIRE(result.has_value());
-    REQUIRE(output.str() == "");
+
+    CHECK(task_manager.get_task(*add_result) == nullptr);
+    CHECK(task_manager.get_tasks().empty());
+
+    CHECK(output.str() == "Task removed: 0\n");
 }
 
 TEST_CASE("CLI remove a nonexistent task", "[cli][remove]") {
@@ -241,7 +261,8 @@ TEST_CASE("CLI remove a nonexistent task", "[cli][remove]") {
 
     const auto result = cli.execute(command);
 
-    REQUIRE(result.error() == "Task not found: 6");
+    REQUIRE_FALSE(result.has_value());
+    CHECK(result.error() == "Task not found: 6");
 }
 
 TEST_CASE("CLI remove without ID", "[cli][remove]") {
@@ -257,6 +278,7 @@ TEST_CASE("CLI remove without ID", "[cli][remove]") {
 
     auto result = cli.execute(command);
 
+    REQUIRE_FALSE(result.has_value());
     CHECK(result.error() == "need an ID");
 }
 
@@ -273,5 +295,6 @@ TEST_CASE("CLI remove with invalid ID", "[cli][remove]") {
 
     auto result = cli.execute(command);
 
+    REQUIRE_FALSE(result.has_value());
     CHECK(result.error() == "Invalid task ID: a");
 }

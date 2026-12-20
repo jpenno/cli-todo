@@ -3,11 +3,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <format>
 #include <utility>
 
-std::expected<Task::id_type, std::string> TaskManager::add_task(const std::string description) {
+std::expected<Task::id_type, std::string> TaskManager::add_task(std::string description) {
     if (description.empty()) {
-        return std::unexpected("Task desicrption can not be empty");
+        return std::unexpected("Task description cannot be empty");
     }
 
     const auto task_id = m_next_task_id++;
@@ -23,8 +24,7 @@ std::expected<Task::id_type, std::string> TaskManager::add_task(const std::strin
 }
 
 std::expected<void, std::string> TaskManager::remove_task(Task::id_type task_id) {
-    const auto it =
-        std::ranges::find_if(m_tasks, [task_id](const Task &task) { return task.id == task_id; });
+    const auto it = std::ranges::find(m_tasks, task_id, &Task::id);
 
     if (it == m_tasks.end()) {
         return std::unexpected(std::format("Task not found: {}", task_id));
@@ -39,7 +39,11 @@ std::expected<void, std::string> TaskManager::complete_task(Task::id_type task_i
     const auto task = get_task(task_id);
 
     if (task == nullptr) {
-        return std::unexpected("Task not found");
+        return std::unexpected(std::format("Task not found: {}", task_id));
+    }
+
+    if (task->completed == true) {
+        return std::unexpected(std::format("Task already completed: {}", task_id));
     }
 
     task->completed = true;
@@ -50,15 +54,13 @@ std::expected<void, std::string> TaskManager::complete_task(Task::id_type task_i
 const std::vector<Task> &TaskManager::get_tasks() const noexcept { return m_tasks; }
 
 const Task *TaskManager::get_task(Task::id_type task_id) const noexcept {
-    const auto it =
-        std::ranges::find_if(m_tasks, [task_id](const Task &task) { return task.id == task_id; });
+    const auto it = std::ranges::find(m_tasks, task_id, &Task::id);
 
     return it != m_tasks.end() ? &*it : nullptr;
 }
 
 Task *TaskManager::get_task(Task::id_type task_id) noexcept {
-    const auto it =
-        std::ranges::find_if(m_tasks, [task_id](const Task &task) { return task.id == task_id; });
+    const auto it = std::ranges::find(m_tasks, task_id, &Task::id);
 
     return it != m_tasks.end() ? &*it : nullptr;
 }
