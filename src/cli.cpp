@@ -50,7 +50,14 @@ std::expected<void, std::string> Cli::add_task(const std::vector<std::string> &a
         return std::unexpected("add needs a description");
     }
 
-    const auto description = args.front();
+    std::string description;
+    for (const auto &arg : args) {
+        if (!description.empty()) {
+            description += ' ';
+        }
+        description += arg;
+    }
+
     const auto add_result = m_task_manager.add_task(description);
     if (!add_result) {
         return std::unexpected(std::format("Error: {}", add_result.error()));
@@ -87,9 +94,9 @@ std::expected<void, std::string> Cli::complete_task(const std::vector<std::strin
 
     const Task::id_type task_id = args.front();
 
-    auto task = m_task_manager.complete_task(task_id);
-    if (!task) {
-        return std::unexpected(task.error());
+    auto result = m_task_manager.complete_task(task_id);
+    if (!result) {
+        return std::unexpected(result.error());
     }
 
     m_output << std::format("Task completed: {}\n", task_id);

@@ -74,9 +74,3 @@ std::expected<std::vector<Task>, std::string> TaskManager::get_tasks() const {
 std::expected<Task, std::string> TaskManager::get_task(Task::id_type task_id) {
     return m_storage.get_task(task_id);
 }
-
-// Task *TaskManager::get_task(Task::id_type task_id) noexcept {
-//     const auto it = std::ranges::find(m_tasks, task_id, &Task::id);
-//
-//     return it != m_tasks.end() ? &*it : nullptr;
-// }
