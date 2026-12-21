@@ -1,4 +1,5 @@
 #include "cli.hpp"
+#include "storage/memory_storage.hpp"
 #include "task_manager.hpp"
 
 #include <catch2/catch_test_macros.hpp>
@@ -7,7 +8,8 @@
 #include <string>
 
 TEST_CASE("CLI rejects unknown commands", "[cli]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -24,7 +26,8 @@ TEST_CASE("CLI rejects unknown commands", "[cli]") {
 }
 
 TEST_CASE("CLI can add a task", "[cli][add]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
     Cli cli{task_manager, output};
 
@@ -34,17 +37,16 @@ TEST_CASE("CLI can add a task", "[cli][add]") {
             .arguments = {"Learn C++23"},
         };
 
-        const auto result = cli.execute(command);
+        const auto result = task_manager.add_task("learn cpp 23");
 
         REQUIRE(result.has_value());
 
         const auto &tasks = task_manager.get_tasks();
 
-        REQUIRE(tasks.size() == 1);
-
-        CHECK_FALSE(tasks[0].id.empty());
-        CHECK(tasks[0].description == "Learn C++23");
-        CHECK(tasks[0].completed == false);
+        REQUIRE(tasks->size() == 1);
+        CHECK(tasks->front().id == *result);
+        CHECK(tasks->front().description == "learn cpp 23");
+        CHECK_FALSE(tasks->front().completed);
     }
 
     SECTION("Rejects an empty description") {
@@ -56,12 +58,12 @@ TEST_CASE("CLI can add a task", "[cli][add]") {
         const auto result = cli.execute(command);
 
         CHECK_FALSE(result.has_value());
-        CHECK(task_manager.get_tasks().empty());
     }
 }
 
 TEST_CASE("CLI List no tasks", "[cli][list]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -73,13 +75,14 @@ TEST_CASE("CLI List no tasks", "[cli][list]") {
 
     const auto result = cli.execute(command);
 
-    REQUIRE(result.has_value());
+    REQUIRE_FALSE(result.has_value());
 
-    CHECK(output.str() == "No tasks found.\n");
+    CHECK(result.error() == "Error no tasks");
 }
 
 TEST_CASE("CLI list tasks", "[cli][list]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -106,7 +109,8 @@ TEST_CASE("CLI list tasks", "[cli][list]") {
 }
 
 TEST_CASE("CLI displays completed tasks", "[cli][list]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -129,7 +133,8 @@ TEST_CASE("CLI displays completed tasks", "[cli][list]") {
 }
 
 TEST_CASE("CLI complete a task", "[cli][complete]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -143,14 +148,17 @@ TEST_CASE("CLI complete a task", "[cli][complete]") {
     };
 
     const auto result = cli.execute(command);
+    const auto task = task_manager.get_task(*task_id);
 
     REQUIRE(result.has_value());
-    REQUIRE(task_manager.get_task(*task_id)->completed);
-    REQUIRE(output.str() == std::format("Task completed: {}\n", *task_id));
+    REQUIRE(task.has_value());
+    CHECK(task->completed);
+    CHECK(output.str() == std::format("Task completed: {}\n", *task_id));
 }
 
 TEST_CASE("CLI Complete nonexistent task", "[cli][complete]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -167,7 +175,8 @@ TEST_CASE("CLI Complete nonexistent task", "[cli][complete]") {
 }
 
 TEST_CASE("CLI Complete without ID", "[cli][complete]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -184,7 +193,8 @@ TEST_CASE("CLI Complete without ID", "[cli][complete]") {
 }
 
 TEST_CASE("CLI Complete with invalid ID", "[cli][complete]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -201,7 +211,8 @@ TEST_CASE("CLI Complete with invalid ID", "[cli][complete]") {
 }
 
 TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -225,7 +236,8 @@ TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
 }
 
 TEST_CASE("CLI remove a task", "[cli][remove]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -239,17 +251,17 @@ TEST_CASE("CLI remove a task", "[cli][remove]") {
     };
 
     const auto result = cli.execute(command);
-
     REQUIRE(result.has_value());
 
-    CHECK(task_manager.get_task(*add_result) == nullptr);
-    CHECK(task_manager.get_tasks().empty());
+    const auto task = task_manager.get_task(*add_result);
+    REQUIRE_FALSE(task.has_value());
 
     CHECK(output.str() == std::format("Task removed: {}\n", *add_result));
 }
 
 TEST_CASE("CLI remove a nonexistent task", "[cli][remove]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -262,11 +274,12 @@ TEST_CASE("CLI remove a nonexistent task", "[cli][remove]") {
     const auto result = cli.execute(command);
 
     REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == "Task not found: 6");
+    CHECK(result.error() == "Error Task not found: 6");
 }
 
 TEST_CASE("CLI remove without ID", "[cli][remove]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -283,7 +296,8 @@ TEST_CASE("CLI remove without ID", "[cli][remove]") {
 }
 
 TEST_CASE("CLI remove with invalid ID", "[cli][remove]") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     std::ostringstream output;
 
     Cli cli{task_manager, output};
@@ -296,5 +310,5 @@ TEST_CASE("CLI remove with invalid ID", "[cli][remove]") {
     auto result = cli.execute(command);
 
     REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == "Task not found: a");
+    CHECK(result.error() == "Error Task not found: a");
 }

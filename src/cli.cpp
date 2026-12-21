@@ -2,9 +2,11 @@
 #include "task.hpp"
 #include "task_manager.hpp"
 
+#include <cstdio>
 #include <expected>
 #include <format>
 #include <ostream>
+#include <print>
 #include <string>
 
 std::expected<Command, std::string> parse_arguments(int argc, char *argv[]) {
@@ -31,7 +33,7 @@ std::expected<void, std::string> Cli::execute(const Command &command) {
     if (command.name == "add") {
         return add_task(command.arguments);
     } else if (command.name == "list") {
-        list_tasks();
+        return list_tasks();
     } else if (command.name == "complete") {
         return complete_task(command.arguments);
     } else if (command.name == "remove") {
@@ -59,22 +61,23 @@ std::expected<void, std::string> Cli::add_task(const std::vector<std::string> &a
     return {};
 }
 
-void Cli::list_tasks() const {
+std::expected<void, std::string> Cli::list_tasks() const {
     const auto tasks = m_task_manager.get_tasks();
 
-    if (tasks.empty()) {
-        m_output << "No tasks found.\n";
-        return;
+    if (!tasks) {
+        return std::unexpected(tasks.error());
     }
 
     m_output << std::format("{:<5} {:<12} {}\n", "ID", "STATUS", "DESCRIPTION");
     m_output << std::format("{:-<60}\n", "");
 
-    for (const auto &task : tasks) {
+    for (const auto &task : *tasks) {
         const auto status = task.completed ? "Completed" : "Pending";
 
         m_output << std::format("{:<5} {:<12} {}\n", task.id, status, task.description);
     }
+
+    return {};
 }
 
 std::expected<void, std::string> Cli::complete_task(const std::vector<std::string> &args) {

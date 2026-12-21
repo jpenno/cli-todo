@@ -7,6 +7,7 @@ project(cli_todo
 )
 
 include(FetchContent)
+include(CTest)
 
 # UUID
 FetchContent_Declare(
@@ -20,15 +21,6 @@ set(UUID_USING_CXX20_SPAN ON CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(stduuid)
 
-# Catch2
-FetchContent_Declare(
-    Catch2
-    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-    GIT_TAG v3.8.1
-    GIT_SHALLOW TRUE
-)
-
-FetchContent_MakeAvailable(Catch2)
 option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -80,7 +72,7 @@ endif()
 # Project library
 add_library(${PROJECT_NAME}_lib
     src/cli.cpp
-    src/storage/storage.cpp
+    src/storage/memory_storage.cpp
     src/storage/local_storage.cpp
     src/task_manager.cpp
 )

@@ -29,7 +29,8 @@ class Cli {
     [[nodiscard]]
     std::expected<void, std::string> add_task(const std::vector<std::string> &args);
 
-    void list_tasks() const;
+    [[nodiscard]]
+    std::expected<void, std::string> list_tasks() const;
 
     [[nodiscard]]
     std::expected<void, std::string> complete_task(const std::vector<std::string> &args);

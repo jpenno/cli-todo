@@ -1,4 +1,5 @@
 #include "cli.hpp"
+#include "storage/memory_storage.hpp"
 #include "task_manager.hpp"
 
 #include <cstdlib>
@@ -6,7 +7,8 @@
 #include <print>
 
 int main(int argc, char *argv[]) {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
     Cli cli{task_manager, std::cout};
 
     auto command = parse_arguments(argc, argv);

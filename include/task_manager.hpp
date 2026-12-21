@@ -1,5 +1,6 @@
 #pragma once
 
+#include "storage/memory_storage.hpp"
 #include "task.hpp"
 
 #include <expected>
@@ -8,6 +9,8 @@
 
 class TaskManager {
   public:
+    explicit TaskManager(Storage &storage);
+
     [[nodiscard]]
     std::expected<Task::id_type, std::string> add_task(std::string description);
 
@@ -18,14 +21,15 @@ class TaskManager {
     std::expected<void, std::string> complete_task(Task::id_type task_id);
 
     [[nodiscard]]
-    const std::vector<Task> &get_tasks() const noexcept;
+    std::expected<std::vector<Task>, std::string> get_tasks() const;
+
+    // [[nodiscard]]
+    // const Task *get_task(Task::id_type task_id) const noexcept;
 
     [[nodiscard]]
-    const Task *get_task(Task::id_type task_id) const noexcept;
-    [[nodiscard]]
-    Task *get_task(Task::id_type task_id) noexcept;
+    std::expected<Task, std::string> get_task(Task::id_type task_id);
 
   private:
-    std::vector<Task> m_tasks;
+    Storage &m_storage;
     Task::id_type m_next_task_id;
 };

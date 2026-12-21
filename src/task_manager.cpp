@@ -6,6 +6,7 @@
 #include <format>
 #include <utility>
 #include <uuid.h>
+#include <vector>
 
 Task::id_type generate_task_id() {
     std::random_device rd;
@@ -18,61 +19,64 @@ Task::id_type generate_task_id() {
     return uuids::to_string(gen());
 }
 
+TaskManager::TaskManager(Storage &storage) : m_storage(storage) {}
+
 std::expected<Task::id_type, std::string> TaskManager::add_task(std::string description) {
     if (description.empty()) {
         return std::unexpected("Task description cannot be empty");
     }
 
     const auto task_id = generate_task_id();
-
-    m_tasks.push_back(Task{
+    const auto add_result = m_storage.add_task(Task{
         .id = task_id,
         .description = std::move(description),
         .completed = false,
         .created_at = std::chrono::system_clock::now(),
     });
 
+    if (!add_result) {
+        return std::unexpected(add_result.error());
+    }
+
     return task_id;
 }
 
 std::expected<void, std::string> TaskManager::remove_task(Task::id_type task_id) {
-    const auto it = std::ranges::find(m_tasks, task_id, &Task::id);
-
-    if (it == m_tasks.end()) {
-        return std::unexpected(std::format("Task not found: {}", task_id));
+    const auto remove_result = m_storage.remove_task(task_id);
+    if (!remove_result) {
+        return std::unexpected(remove_result.error());
     }
-
-    m_tasks.erase(it);
 
     return {};
 }
 
 std::expected<void, std::string> TaskManager::complete_task(Task::id_type task_id) {
-    const auto task = get_task(task_id);
+    const auto result = m_storage.get_task(task_id);
 
-    if (task == nullptr) {
+    if (!result) {
         return std::unexpected(std::format("Task not found: {}", task_id));
     }
 
-    if (task->completed == true) {
+    auto task = *result;
+
+    if (task.completed == true) {
         return std::unexpected(std::format("Task already completed: {}", task_id));
     }
+    task.completed = true;
 
-    task->completed = true;
-
-    return {};
+    return m_storage.update_task(task);
 }
 
-const std::vector<Task> &TaskManager::get_tasks() const noexcept { return m_tasks; }
-
-const Task *TaskManager::get_task(Task::id_type task_id) const noexcept {
-    const auto it = std::ranges::find(m_tasks, task_id, &Task::id);
-
-    return it != m_tasks.end() ? &*it : nullptr;
+std::expected<std::vector<Task>, std::string> TaskManager::get_tasks() const {
+    return m_storage.get_tasks();
 }
 
-Task *TaskManager::get_task(Task::id_type task_id) noexcept {
-    const auto it = std::ranges::find(m_tasks, task_id, &Task::id);
-
-    return it != m_tasks.end() ? &*it : nullptr;
+std::expected<Task, std::string> TaskManager::get_task(Task::id_type task_id) {
+    return m_storage.get_task(task_id);
 }
+
+// Task *TaskManager::get_task(Task::id_type task_id) noexcept {
+//     const auto it = std::ranges::find(m_tasks, task_id, &Task::id);
+//
+//     return it != m_tasks.end() ? &*it : nullptr;
+// }

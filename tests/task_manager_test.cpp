@@ -1,123 +1,127 @@
+#include "storage/memory_storage.hpp"
 #include "task.hpp"
 #include "task_manager.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <format>
 
 TEST_CASE("Add a task") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
+
     const auto result = task_manager.add_task("learn cpp 23");
 
     REQUIRE(result.has_value());
-    CHECK(result.value() == *result);
+    CHECK_FALSE(result->empty());
+
+    const auto tasks = task_manager.get_tasks();
+    REQUIRE(tasks.has_value());
+
+    REQUIRE(tasks->size() == 1);
+    CHECK(tasks->front().id == *result);
+    CHECK(tasks->front().description == "learn cpp 23");
+    CHECK_FALSE(tasks->front().completed);
 }
 
 TEST_CASE("Add empty description") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
+
     const auto result = task_manager.add_task("");
 
     REQUIRE_FALSE(result.has_value());
-    REQUIRE(result.error() == "Task description cannot be empty");
+    CHECK(result.error() == "Task description cannot be empty");
 }
 
 TEST_CASE("Add multiple tasks") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
 
-    auto result = task_manager.add_task("learn cpp 23");
-    REQUIRE(result.has_value());
-    CHECK(result.value() == *result);
+    const auto first = task_manager.add_task("Learn C++23");
+    const auto second = task_manager.add_task("Learn CMake");
+    const auto third = task_manager.add_task("Learn Catch2");
 
-    result = task_manager.add_task("learn cpp 23");
-    REQUIRE(result.has_value());
-    CHECK(result.value() == *result);
+    REQUIRE(first.has_value());
+    REQUIRE(second.has_value());
+    REQUIRE(third.has_value());
 
-    result = task_manager.add_task("learn cpp 23");
-    REQUIRE(result.has_value());
-    CHECK(result.value() == *result);
+    CHECK(*first != *second);
+    CHECK(*second != *third);
+    CHECK(*first != *third);
 
-    result = task_manager.add_task("learn cpp 23");
-    REQUIRE(result.has_value());
-    CHECK(result.value() == *result);
-}
+    const auto tasks = task_manager.get_tasks();
 
-TEST_CASE("Get existing task") {
-    TaskManager task_manager;
-
-    const auto add_result = task_manager.add_task("learn cpp 23");
-    const Task *task = task_manager.get_task(*add_result);
-
-    REQUIRE(task != nullptr);
-    CHECK(task->id == *add_result);
-    CHECK(task->description == "learn cpp 23");
-}
-
-TEST_CASE("Get nonexistent task") {
-    TaskManager task_manager;
-
-    const auto add_result = task_manager.add_task("learn cpp 23");
-    const Task *task = task_manager.get_task("");
-
-    REQUIRE(task == nullptr);
+    REQUIRE(tasks.has_value());
+    CHECK(tasks->size() == 3);
 }
 
 TEST_CASE("Complete existing task") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
 
-    const auto add_result = task_manager.add_task("learn cpp 23");
+    const auto add_result = task_manager.add_task("Learn C++23");
     REQUIRE(add_result.has_value());
 
-    const auto complet_result = task_manager.complete_task(add_result.value());
-    REQUIRE(complet_result.has_value());
-    const Task *task = task_manager.get_task(add_result.value());
+    const auto complete_result = task_manager.complete_task(*add_result);
 
-    REQUIRE(task != nullptr);
-    CHECK(task->completed);
+    REQUIRE(complete_result.has_value());
+
+    const auto tasks = task_manager.get_tasks();
+    REQUIRE(tasks.has_value());
+    REQUIRE(tasks->size() == 1);
+
+    CHECK(tasks->front().completed);
 }
 
 TEST_CASE("Cannot complete an already completed task") {
-    TaskManager tm;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
 
-    const auto add_result = tm.add_task("learn cpp 23");
+    const auto add_result = task_manager.add_task("Learn C++23");
     REQUIRE(add_result.has_value());
 
-    REQUIRE(tm.complete_task(*add_result).has_value());
+    REQUIRE(task_manager.complete_task(*add_result).has_value());
 
-    const auto result = tm.complete_task(*add_result);
+    const auto result = task_manager.complete_task(*add_result);
 
     REQUIRE_FALSE(result.has_value());
+
     CHECK(result.error() == std::format("Task already completed: {}", *add_result));
 }
 
 TEST_CASE("Complete nonexistent task") {
-    TaskManager tm;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
 
-    const auto result = tm.complete_task("");
+    const auto result = task_manager.complete_task("");
 
     REQUIRE_FALSE(result.has_value());
     CHECK(result.error() == "Task not found: ");
 }
 
-TEST_CASE("Remove existing task", "[TaskManager]") {
-    TaskManager task_manager;
+TEST_CASE("Remove existing task") {
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
 
-    auto add_result = task_manager.add_task("Test task");
-
+    const auto add_result = task_manager.add_task("Test task");
     REQUIRE(add_result.has_value());
 
-    auto remove_result = task_manager.remove_task(add_result.value());
+    const auto remove_result = task_manager.remove_task(*add_result);
 
     REQUIRE(remove_result.has_value());
 
-    CHECK(task_manager.get_task(*add_result) == nullptr);
-    CHECK(task_manager.get_tasks().empty());
+    const auto tasks = task_manager.get_tasks();
+
+    REQUIRE_FALSE(tasks.has_value());
+    CHECK(tasks.error() == "Error no tasks");
 }
 
 TEST_CASE("Remove nonexistent task") {
-    TaskManager task_manager;
+    MemoryStorage storage;
+    TaskManager task_manager{storage};
 
-    const auto add_result = task_manager.add_task("learn cpp 23");
+    const auto result = task_manager.remove_task("1");
 
-    const auto remove_result = task_manager.remove_task("1");
-
-    REQUIRE_FALSE(remove_result.has_value());
-    CHECK(remove_result.error() == "Task not found: 1");
+    REQUIRE_FALSE(result.has_value());
+    CHECK(result.error() == "Error Task not found: 1");
 }
