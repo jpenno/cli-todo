@@ -1,5 +1,7 @@
 #include "storage/sqlite_storage.hpp"
+#include "task.hpp"
 
+#include <chrono>
 #include <format>
 #include <sqlite3.h>
 #include <stdexcept>
@@ -32,7 +34,7 @@ void SQLiteStorage::initialise_database() {
             id TEXT PRIMARY KEY,
             description TEXT NOT NULL,
             completed INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL
+            created_at INTEGER NOT NULL
         );
     )";
 
@@ -49,18 +51,104 @@ void SQLiteStorage::initialise_database() {
 }
 
 std::expected<Task, std::string> SQLiteStorage::get_task(const Task::id_type &task_id) const {
-    (void)task_id;
-    return std::unexpected("not implemeted yet");
+    constexpr const char *sql = R"(
+        SELECT id, description, completed, created_at
+        FROM tasks
+        WHERE id = ?;
+    )";
+
+    sqlite3_stmt *statement = nullptr;
+
+    // Prepare SQL statement.
+    int result = sqlite3_prepare_v2(m_database, sql, -1, &statement, nullptr);
+
+    if (result != SQLITE_OK) {
+        return std::unexpected(sqlite3_errmsg(m_database));
+    }
+
+    // Bind task ID.
+    result = sqlite3_bind_text(statement, 1, task_id.c_str(), -1, SQLITE_TRANSIENT);
+
+    if (result != SQLITE_OK) {
+        const std::string error = sqlite3_errmsg(m_database);
+        sqlite3_finalize(statement);
+        return std::unexpected(error);
+    }
+
+    // Execute SELECT.
+    result = sqlite3_step(statement);
+
+    if (result == SQLITE_DONE) {
+        sqlite3_finalize(statement);
+        return std::unexpected("task not found");
+    }
+
+    if (result != SQLITE_ROW) {
+        const std::string error = sqlite3_errmsg(m_database);
+        sqlite3_finalize(statement);
+        return std::unexpected(error);
+    }
+
+    // Extract task information.
+    const auto *id_text = sqlite3_column_text(statement, 0);
+    const auto *description_text = sqlite3_column_text(statement, 1);
+    const auto created_at = sqlite3_column_int64(statement, 3);
+    const auto time_stamp =
+        std::chrono::system_clock::time_point{std::chrono::milliseconds{created_at}};
+
+    Task task{
+        .id = reinterpret_cast<const char *>(id_text),
+        .description = reinterpret_cast<const char *>(description_text),
+        .completed = sqlite3_column_int(statement, 2) != 0,
+        .created_at = time_stamp,
+    };
+
+    sqlite3_finalize(statement);
+
+    return std::move(task);
 }
 
 std::expected<std::vector<Task>, std::string> SQLiteStorage::get_tasks() const {
-    return std::unexpected("not implemeted yet");
+    constexpr const char *sql = R"(
+        SELECT id, description, completed, created_at
+        FROM tasks
+        ORDER BY created_at DESC;
+    )";
+
+    sqlite3_stmt *statement = nullptr;
+    const int result = sqlite3_prepare_v2(m_database, sql, -1, &statement, nullptr);
+    if (result != SQLITE_OK) {
+        return std::unexpected(sqlite3_errmsg(m_database));
+    }
+
+    std::vector<Task> tasks;
+    while (sqlite3_step(statement) == SQLITE_ROW) {
+        const auto *id = sqlite3_column_text(statement, 0);
+        const auto description = sqlite3_column_text(statement, 1);
+
+        const auto completed = sqlite3_column_int(statement, 2) != 0;
+        const auto created_at = sqlite3_column_int64(statement, 3);
+
+        const auto time_stamp =
+            std::chrono::system_clock::time_point{std::chrono::milliseconds{created_at}};
+
+        tasks.push_back(Task{
+            .id = reinterpret_cast<const char *>(id),
+            .description = reinterpret_cast<const char *>(description),
+            .completed = completed,
+            .created_at = time_stamp,
+        });
+    }
+
+    sqlite3_finalize(statement);
+
+    return tasks;
 }
 
 std::expected<void, std::string> SQLiteStorage::add_task(const Task &task) {
     constexpr const char *sql = R"(
         INSERT INTO tasks (id, description, completed, created_at)
-        VALUES (?, ?, ?, CURRENT_TIMESTAMP);
+        VALUES (?, ?, ?, ?);
     )";
 
     sqlite3_stmt *statement = nullptr;
@@ -94,7 +182,17 @@ std::expected<void, std::string> SQLiteStorage::add_task(const Task &task) {
         sqlite3_finalize(statement);
         return std::unexpected(error);
     }
+    // Bind created_at status.
+    const auto created_at =
+        std::chrono::duration_cast<std::chrono::milliseconds>(task.created_at.time_since_epoch())
+            .count();
 
+    result = sqlite3_bind_int64(statement, 4, static_cast<sqlite3_int64>(created_at));
+    if (result != SQLITE_OK) {
+        const std::string error = sqlite3_errmsg(m_database);
+        sqlite3_finalize(statement);
+        return std::unexpected(error);
+    }
     // Execute the INSERT statment.
     result = sqlite3_step(statement);
 

@@ -2,11 +2,9 @@
 #include "task.hpp"
 #include "task_manager.hpp"
 
-#include <cstdio>
 #include <expected>
 #include <format>
 #include <ostream>
-#include <print>
 #include <string>
 
 std::expected<Command, std::string> parse_arguments(int argc, char *argv[]) {

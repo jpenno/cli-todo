@@ -29,7 +29,7 @@
 
   scripts.tests.exec = ''
     cmake --build --preset debug
-    ctest --preset debug
+    ./build/debug/cli_todo_tests --reporter console --verbosity high
   '';
 
   scripts.configure-asan.exec = ''
