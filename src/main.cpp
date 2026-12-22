@@ -1,5 +1,5 @@
 #include "cli.hpp"
-#include "storage/memory_storage.hpp"
+#include "storage/sqlite_storage.hpp"
 #include "task_manager.hpp"
 
 #include <cstdlib>
@@ -7,7 +7,7 @@
 #include <print>
 
 int main(int argc, char *argv[]) {
-    MemoryStorage storage;
+    SQLiteStorage storage("./data/tasks.db");
     TaskManager task_manager{storage};
     Cli cli{task_manager, std::cout};
 

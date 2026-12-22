@@ -7,6 +7,8 @@
     clang
     clang-tools
     git
+    sqlite
+    sqlite.dev
   ];
 
   # Run `devenv shell` (or `devenv`) at the project root.

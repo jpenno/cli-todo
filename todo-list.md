@@ -2,7 +2,7 @@ Milestone 1 — Refactor storage
 Start here
 
 Goal: Separate task management from persistence.
-- [ ] Introduce a Storage interface.
+- [x] Introduce a Storage interface.
 - [ ] Implement LocalStorage.
 - [ ] Move persistence to SQLite.
 - [ ] Introduce UUID task identifiers.

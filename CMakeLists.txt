@@ -8,6 +8,7 @@ project(cli_todo
 
 include(FetchContent)
 include(CTest)
+find_package(SQLite3 REQUIRED)
 
 # UUID
 FetchContent_Declare(
@@ -74,6 +75,7 @@ add_library(${PROJECT_NAME}_lib
     src/cli.cpp
     src/storage/memory_storage.cpp
     src/storage/local_storage.cpp
+    src/storage/sqlite_storage.cpp
     src/task_manager.cpp
 )
 
@@ -86,6 +88,7 @@ target_link_libraries(${PROJECT_NAME}_lib
     PUBLIC
     project_options
     stduuid
+    SQLite3::SQLite3
 )
 
 # Application
