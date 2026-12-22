@@ -193,6 +193,7 @@ std::expected<void, std::string> SQLiteStorage::add_task(const Task &task) {
         sqlite3_finalize(statement);
         return std::unexpected(error);
     }
+
     // Execute the INSERT statment.
     result = sqlite3_step(statement);
 
@@ -208,8 +209,56 @@ std::expected<void, std::string> SQLiteStorage::add_task(const Task &task) {
 }
 
 std::expected<void, std::string> SQLiteStorage::update_task(const Task &task) {
-    (void)task;
-    return std::unexpected("not implemeted yet");
+    constexpr const char *sql = R"(
+        UPDATE tasks
+        SET description = ?,
+            completed = ?
+        WHERE id = ?;
+    )";
+
+    sqlite3_stmt *raw_statement = nullptr;
+
+    int result = sqlite3_prepare_v2(m_database, sql, -1, &raw_statement, nullptr);
+    if (result != SQLITE_OK) {
+        return std::unexpected(sqlite3_errmsg(m_database));
+    }
+
+    // Ensure the statement is finalised on every return path.
+    std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)> statement{
+        raw_statement,
+        &sqlite3_finalize,
+    };
+
+    // Bind description (parameter 1).
+    result = sqlite3_bind_text(statement.get(), 1, task.description.c_str(), -1, SQLITE_TRANSIENT);
+    if (result != SQLITE_OK) {
+        return std::unexpected(sqlite3_errmsg(m_database));
+    }
+
+    // Bind completed (parameter 2).
+    result = sqlite3_bind_int(statement.get(), 2, task.completed ? 1 : 0);
+    if (result != SQLITE_OK) {
+        return std::unexpected(sqlite3_errmsg(m_database));
+    }
+
+    // Bind ID (parameter 3).
+    result = sqlite3_bind_text(statement.get(), 3, task.id.c_str(), -1, SQLITE_TRANSIENT);
+    if (result != SQLITE_OK) {
+        return std::unexpected(sqlite3_errmsg(m_database));
+    }
+
+    // Execute UPDATE
+    result = sqlite3_step(statement.get());
+    if (result != SQLITE_DONE) {
+        return std::unexpected(sqlite3_errmsg(m_database));
+    }
+
+    // Check whether a task was actually updated.
+    if (sqlite3_changes(m_database) == 0) {
+        return std::unexpected("Task not found");
+    }
+
+    return {};
 }
 
 std::expected<void, std::string> SQLiteStorage::remove_task(const Task::id_type &task_id) {

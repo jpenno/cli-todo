@@ -162,3 +162,43 @@ TEST_CASE("SQLiteStorage cannot remove a non-existent task", "[sqlite]") {
     REQUIRE_FALSE(result.has_value());
     CHECK(result.error() == "task not found");
 }
+
+TEST_CASE("SQLiteStorage updates a task") {
+    SQLiteStorage storage{":memory:"};
+
+    Task task{
+        .id = "task-123",
+        .description = "Original description",
+        .completed = false,
+        .created_at = std::chrono::system_clock::time_point{std::chrono::milliseconds{1000}},
+    };
+
+    REQUIRE(storage.add_task(task));
+
+    task.description = "Updated description";
+    task.completed = true;
+
+    REQUIRE(storage.update_task(task));
+
+    auto result = storage.get_task(task.id);
+
+    REQUIRE(result);
+    CHECK(result->description == "Updated description");
+    CHECK(result->completed == true);
+}
+
+TEST_CASE("SQLiteStorage cannot update a missing task") {
+    SQLiteStorage storage{":memory:"};
+
+    Task task{
+        .id = "missing-task",
+        .description = "Updated description",
+        .completed = true,
+        .created_at = std::chrono::system_clock::time_point{std::chrono::milliseconds{1000}},
+    };
+
+    auto result = storage.update_task(task);
+
+    REQUIRE_FALSE(result);
+    CHECK(result.error() == "Task not found");
+}
