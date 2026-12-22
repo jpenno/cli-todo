@@ -119,6 +119,7 @@ if(BUILD_TESTING)
     add_executable(${PROJECT_NAME}_tests
         tests/cli_test.cpp
         tests/storage_test.cpp
+        tests/sqlite_storage_test.cpp
         tests/task_manager_test.cpp
     )
 
@@ -129,5 +130,8 @@ if(BUILD_TESTING)
     )
 
     include(Catch)
-    catch_discover_tests(${PROJECT_NAME}_tests)
+    catch_discover_tests(
+        ${PROJECT_NAME}_tests
+        EXTRA_ARGS --verbosity high
+    )
 endif()
