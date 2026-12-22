@@ -7,7 +7,7 @@
 #include <print>
 
 int main(int argc, char *argv[]) {
-    SQLiteStorage storage("./data/tasks.db");
+    SQLiteStorage storage("tasks.db");
     TaskManager task_manager{storage};
     Cli cli{task_manager, std::cout};
 

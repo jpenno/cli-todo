@@ -3,3 +3,8 @@
 /.cache/
 compile_commands.json
 /.devenv
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
