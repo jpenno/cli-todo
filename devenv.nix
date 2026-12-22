@@ -12,6 +12,11 @@
   ];
 
   # Run `devenv shell` (or `devenv`) at the project root.
+  scripts.clean.exec = ''
+    rm -rf build
+    rm ./*.db
+  '';
+
   scripts.configure.exec = ''
     cmake --preset debug
   '';
