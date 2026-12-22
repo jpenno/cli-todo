@@ -132,3 +132,33 @@ TEST_CASE("SQLiteStorage retrieves all tasks", "[sqlite]") {
     CHECK((*result)[1].description == "Learn C++");
     CHECK((*result)[1].completed == false);
 }
+
+TEST_CASE("SQLiteStorage remove task", "[sqlite][remove]") {
+    SQLiteStorage storage{":memory:"};
+
+    const Task task{
+        .id = "task-1",
+        .description = "Learn C++",
+        .completed = false,
+        .created_at = std::chrono::system_clock::time_point{std::chrono::milliseconds{1000}},
+    };
+
+    REQUIRE(storage.add_task(task));
+
+    const auto result = storage.remove_task(task.id);
+
+    REQUIRE(result.has_value());
+
+    const auto tasks = storage.get_task(task.id);
+
+    CHECK_FALSE(tasks.has_value());
+}
+
+TEST_CASE("SQLiteStorage cannot remove a non-existent task", "[sqlite]") {
+    SQLiteStorage storage{":memory:"};
+
+    auto result = storage.remove_task("non-existent");
+
+    REQUIRE_FALSE(result.has_value());
+    CHECK(result.error() == "task not found");
+}

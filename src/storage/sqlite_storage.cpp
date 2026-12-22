@@ -213,6 +213,39 @@ std::expected<void, std::string> SQLiteStorage::update_task(const Task &task) {
 }
 
 std::expected<void, std::string> SQLiteStorage::remove_task(const Task::id_type &task_id) {
-    (void)task_id;
-    return std::unexpected("not implemeted yet");
+    constexpr const char *sql = R"(
+        DELETE FROM tasks
+        WHERE id = ?;
+    )";
+
+    sqlite3_stmt *statement = nullptr;
+
+    int result = sqlite3_prepare_v2(m_database, sql, -1, &statement, nullptr);
+    if (result != SQLITE_OK) {
+        return std::unexpected(sqlite3_errmsg(m_database));
+    }
+
+    result = sqlite3_bind_text(statement, 1, task_id.c_str(), -1, SQLITE_TRANSIENT);
+    if (result != SQLITE_OK) {
+        const std::string error = sqlite3_errmsg(m_database);
+        sqlite3_finalize(statement);
+        return std::unexpected(error);
+    }
+
+    result = sqlite3_step(statement);
+    if (result != SQLITE_DONE) {
+        const std::string error = sqlite3_errmsg(m_database);
+        sqlite3_finalize(statement);
+        return std::unexpected(error);
+    }
+
+    const int changes = sqlite3_changes(m_database);
+
+    sqlite3_finalize(statement);
+
+    if (changes == 0) {
+        return std::unexpected("task not found");
+    }
+
+    return {};
 }
