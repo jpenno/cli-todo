@@ -250,7 +250,7 @@ TEST_CASE("CLI remove a task", "[cli][remove]") {
 
     Command command{
         .name = "remove",
-        .arguments = {*add_result},
+        .arguments = {"1"},
     };
 
     const auto result = cli.execute(command);
@@ -259,7 +259,7 @@ TEST_CASE("CLI remove a task", "[cli][remove]") {
     const auto task = task_manager.get_task(*add_result);
     REQUIRE_FALSE(task.has_value());
 
-    CHECK(output.str() == std::format("Task removed: {}\n", *add_result));
+    CHECK(output.str() == std::format("Task removed: 1\n"));
 }
 
 TEST_CASE("CLI remove a nonexistent task", "[cli][remove]") {
@@ -277,7 +277,7 @@ TEST_CASE("CLI remove a nonexistent task", "[cli][remove]") {
     const auto result = cli.execute(command);
 
     REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == "Error Task not found: 6");
+    CHECK(result.error() == "Error no tasks");
 }
 
 TEST_CASE("CLI remove without ID", "[cli][remove]") {
@@ -313,5 +313,5 @@ TEST_CASE("CLI remove with invalid ID", "[cli][remove]") {
     auto result = cli.execute(command);
 
     REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == "Error Task not found: a");
+    CHECK(result.error() == "Invalid task ID");
 }

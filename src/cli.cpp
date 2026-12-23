@@ -8,7 +8,23 @@
 #include <ostream>
 #include <ranges>
 #include <string>
+#include <string_view>
 #include <system_error>
+
+namespace {
+std::expected<size_t, std::string> parse_user_id(std::string input) {
+    size_t user_id{};
+
+    const auto [ptr, ec] = std::from_chars(input.data(), input.data() + input.size(), user_id);
+
+    if (ec != std::errc{} || ptr != input.data() + input.size()) {
+        return std::unexpected("Invalid task ID");
+    }
+
+    return user_id;
+}
+
+} // namespace
 
 std::expected<Command, std::string> parse_arguments(int argc, char *argv[]) {
     if (argc < 2) {
@@ -93,21 +109,17 @@ std::expected<void, std::string> Cli::complete_task(const std::vector<std::strin
         return std::unexpected("need an ID");
     }
 
-    size_t user_id{};
-
-    const std::string &input = args.front();
-    const auto [ptr, ec] = std::from_chars(input.data(), input.data() + input.size(), user_id);
-
-    if (ec != std::errc{} || ptr != input.data() + input.size()) {
-        return std::unexpected("Invalid task ID");
+    const auto user_id = parse_user_id(args.front());
+    if (!user_id) {
+        return std::unexpected(user_id.error());
     }
 
-    const auto result = m_task_manager.complete_task(user_id);
+    const auto result = m_task_manager.complete_task(*user_id);
     if (!result) {
         return std::unexpected(result.error());
     }
 
-    m_output << std::format("Task completed: {}\n", user_id);
+    m_output << std::format("Task completed: {}\n", *user_id);
 
     return {};
 }
@@ -117,14 +129,17 @@ std::expected<void, std::string> Cli::remove_task(const std::vector<std::string>
         return std::unexpected("need an ID");
     }
 
-    const Task::id_type task_id = args.front();
+    const auto user_id = parse_user_id(args.front());
+    if (!user_id) {
+        return std::unexpected(user_id.error());
+    }
 
-    auto task = m_task_manager.remove_task(task_id);
+    auto task = m_task_manager.remove_task(*user_id);
     if (!task) {
         return std::unexpected(task.error());
     }
 
-    m_output << std::format("Task removed: {}\n", task_id);
+    m_output << std::format("Task removed: {}\n", *user_id);
 
     return {};
 }

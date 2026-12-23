@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <chrono>
 #include <format>
-#include <print>
 #include <strings.h>
 #include <utility>
 #include <uuid.h>
@@ -52,6 +51,15 @@ std::expected<void, std::string> TaskManager::remove_task(Task::id_type task_id)
     return {};
 }
 
+std::expected<void, std::string> TaskManager::remove_task(size_t task_index) {
+    const auto task = get_task_by_index(task_index);
+    if (!task) {
+        return std::unexpected(task.error());
+    }
+
+    return remove_task(task->id);
+}
+
 std::expected<void, std::string> TaskManager::complete_task(Task::id_type task_id) {
     const auto result = m_storage.get_task(task_id);
 
@@ -69,18 +77,13 @@ std::expected<void, std::string> TaskManager::complete_task(Task::id_type task_i
     return m_storage.update_task(task);
 }
 
-std::expected<void, std::string> TaskManager::complete_task(size_t task_id) {
-    const auto tasks = m_storage.get_tasks();
-    if (!tasks) {
-        std::println("error in complete tasks");
-        return std::unexpected(tasks.error());
+std::expected<void, std::string> TaskManager::complete_task(size_t task_index) {
+    const auto task = get_task_by_index(task_index);
+    if (!task) {
+        return std::unexpected(task.error());
     }
 
-    if (task_id == 0 || task_id > tasks->size()) {
-        return std::unexpected(std::format("Task not found: {}", task_id));
-    }
-
-    return complete_task((*tasks)[task_id - 1].id);
+    return complete_task(task->id);
 }
 
 std::expected<std::vector<Task>, std::string> TaskManager::get_tasks() const {
@@ -89,4 +92,17 @@ std::expected<std::vector<Task>, std::string> TaskManager::get_tasks() const {
 
 std::expected<Task, std::string> TaskManager::get_task(Task::id_type task_id) {
     return m_storage.get_task(task_id);
+}
+
+std::expected<Task, std::string> TaskManager::get_task_by_index(size_t task_id) {
+    auto tasks = m_storage.get_tasks();
+    if (!tasks) {
+        return std::unexpected(tasks.error());
+    }
+
+    if (task_id == 0 || task_id > tasks->size()) {
+        return std::unexpected(std::format("Task not found: {}", task_id));
+    }
+
+    return (*tasks)[task_id - 1];
 }
