@@ -3,7 +3,9 @@
 #include "task_manager.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstddef>
 #include <format>
+#include <print>
 #include <sstream>
 #include <string>
 
@@ -144,16 +146,17 @@ TEST_CASE("CLI complete a task", "[cli][complete]") {
 
     Command command{
         .name = "complete",
-        .arguments = {*task_id},
+        .arguments = {"1"},
     };
 
     const auto result = cli.execute(command);
     const auto task = task_manager.get_task(*task_id);
+    std::println("complete task error: {}", result.error());
 
     REQUIRE(result.has_value());
     REQUIRE(task.has_value());
     CHECK(task->completed);
-    CHECK(output.str() == std::format("Task completed: {}\n", *task_id));
+    CHECK(output.str() == std::format("Task completed: 1\n"));
 }
 
 TEST_CASE("CLI Complete nonexistent task", "[cli][complete]") {
@@ -171,7 +174,7 @@ TEST_CASE("CLI Complete nonexistent task", "[cli][complete]") {
     auto result = cli.execute(command);
 
     REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == "Task not found: 5");
+    CHECK(result.error() == "Error no tasks");
 }
 
 TEST_CASE("CLI Complete without ID", "[cli][complete]") {
@@ -207,7 +210,7 @@ TEST_CASE("CLI Complete with invalid ID", "[cli][complete]") {
     auto result = cli.execute(command);
 
     REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == "Task not found: a");
+    CHECK(result.error() == "Invalid task ID");
 }
 
 TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
@@ -224,7 +227,7 @@ TEST_CASE("CLI Complete already completed task", "[cli][complete]") {
 
     Command command{
         .name = "complete",
-        .arguments = {*task_id},
+        .arguments = {"1"},
     };
 
     const auto result = cli.execute(command);

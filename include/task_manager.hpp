@@ -21,6 +21,9 @@ class TaskManager {
     std::expected<void, std::string> complete_task(Task::id_type task_id);
 
     [[nodiscard]]
+    std::expected<void, std::string> complete_task(size_t task_id);
+
+    [[nodiscard]]
     std::expected<std::vector<Task>, std::string> get_tasks() const;
 
     // [[nodiscard]]

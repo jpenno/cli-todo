@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <chrono>
 #include <format>
+#include <print>
+#include <strings.h>
 #include <utility>
 #include <uuid.h>
 #include <vector>
@@ -65,6 +67,20 @@ std::expected<void, std::string> TaskManager::complete_task(Task::id_type task_i
     task.completed = true;
 
     return m_storage.update_task(task);
+}
+
+std::expected<void, std::string> TaskManager::complete_task(size_t task_id) {
+    const auto tasks = m_storage.get_tasks();
+    if (!tasks) {
+        std::println("error in complete tasks");
+        return std::unexpected(tasks.error());
+    }
+
+    if (task_id == 0 || task_id > tasks->size()) {
+        return std::unexpected(std::format("Task not found: {}", task_id));
+    }
+
+    return complete_task((*tasks)[task_id - 1].id);
 }
 
 std::expected<std::vector<Task>, std::string> TaskManager::get_tasks() const {

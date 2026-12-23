@@ -2,10 +2,13 @@
 #include "task.hpp"
 #include "task_manager.hpp"
 
+#include <cstddef>
 #include <expected>
 #include <format>
 #include <ostream>
+#include <ranges>
 #include <string>
+#include <system_error>
 
 std::expected<Command, std::string> parse_arguments(int argc, char *argv[]) {
     if (argc < 2) {
@@ -76,10 +79,10 @@ std::expected<void, std::string> Cli::list_tasks() const {
     m_output << std::format("{:<5} {:<12} {}\n", "ID", "STATUS", "DESCRIPTION");
     m_output << std::format("{:-<60}\n", "");
 
-    for (const auto &task : *tasks) {
+    for (const auto &[index, task] : std::views::enumerate(*tasks)) {
         const auto status = task.completed ? "Completed" : "Pending";
 
-        m_output << std::format("{:<5} {:<12} {}\n", task.id, status, task.description);
+        m_output << std::format("{:<5} {:<12} {}\n", index + 1, status, task.description);
     }
 
     return {};
@@ -90,14 +93,21 @@ std::expected<void, std::string> Cli::complete_task(const std::vector<std::strin
         return std::unexpected("need an ID");
     }
 
-    const Task::id_type task_id = args.front();
+    size_t user_id{};
 
-    auto result = m_task_manager.complete_task(task_id);
+    const std::string &input = args.front();
+    const auto [ptr, ec] = std::from_chars(input.data(), input.data() + input.size(), user_id);
+
+    if (ec != std::errc{} || ptr != input.data() + input.size()) {
+        return std::unexpected("Invalid task ID");
+    }
+
+    const auto result = m_task_manager.complete_task(user_id);
     if (!result) {
         return std::unexpected(result.error());
     }
 
-    m_output << std::format("Task completed: {}\n", task_id);
+    m_output << std::format("Task completed: {}\n", user_id);
 
     return {};
 }
