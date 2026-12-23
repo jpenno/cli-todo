@@ -41,5 +41,7 @@ class Cli {
     [[nodiscard]]
     std::expected<Task::id_type, std::string> parse_task_id(const std::string &arg);
 
+    void help();
+
     std::ostream &m_output;
 };

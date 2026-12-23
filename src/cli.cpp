@@ -6,6 +6,7 @@
 #include <expected>
 #include <format>
 #include <ostream>
+#include <print>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -55,11 +56,22 @@ std::expected<void, std::string> Cli::execute(const Command &command) {
         return complete_task(command.arguments);
     } else if (command.name == "remove") {
         return remove_task(command.arguments);
+    } else if (command.name == "help") {
+        help();
     } else {
         return std::unexpected(std::format("Unknown command: {}", command.name));
     }
 
     return {};
+}
+
+void Cli::help() {
+    std::println(R"(commands:
+    add <description>
+    list
+    complete <ID>
+    remove <ID>
+            )");
 }
 
 std::expected<void, std::string> Cli::add_task(const std::vector<std::string> &args) {
