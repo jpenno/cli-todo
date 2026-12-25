@@ -3,10 +3,10 @@ Start here
 
 Goal: Separate task management from persistence.
 - [x] Introduce a Storage interface.
-- [ ] Implement LocalStorage.
-- [ ] Move persistence to SQLite.
-- [ ] Introduce UUID task identifiers.
-- [ ] Keep existing CLI commands working.
+- [x] Implement LocalStorage.
+- [x] Move persistence to SQLite.
+- [x] Introduce UUID task identifiers.
+- [x] Keep existing CLI commands working.
 Milestone 2 — Build the REST API
 - [ ] Create a C++23 backend using Drogon.
 - [ ] Connect PostgreSQL.

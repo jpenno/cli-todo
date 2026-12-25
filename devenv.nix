@@ -9,6 +9,11 @@
     git
     sqlite
     sqlite.dev
+    jq
+    # Dependencies
+    jsoncpp
+    util-linux
+    zlib
   ];
 
   # Run `devenv shell` (or `devenv`) at the project root.
@@ -30,6 +35,12 @@
 
     executable=$(cat build/debug/run-path.txt)
     "$executable" "$@"
+  '';
+
+  scripts.run-server.exec = ''
+    build
+
+    ./build/debug/cli_todo_server
   '';
 
   scripts.tests.exec = ''

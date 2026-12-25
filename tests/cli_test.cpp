@@ -3,7 +3,6 @@
 #include "task_manager.hpp"
 
 #include <catch2/catch_test_macros.hpp>
-#include <cstddef>
 #include <format>
 #include <print>
 #include <sstream>
